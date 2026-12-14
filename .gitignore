@@ -1,0 +1,8 @@
+.env
+*.pem
+keys/
+__pycache__/
+*.pyc
+.venv/
+docs/capturas/*.tmp
+docs/informe/
