@@ -1,0 +1,63 @@
+
+[1m[96m==============================================================================
+[10:09:26] ESCENARIO 1 - Flujo normal: login -> JWT -> consumo válido de la API
+==============================================================================[0m
+  [10:09:26] POST /auth/login (cliente)                           -> [92m200[0m [92m✔ esperado[0m 
+     header : {"alg":"RS256","kid":"fintech-rs256-1","typ":"JWT"}
+     payload: {"iss":"fintech-identity","aud":"fintech-transactions-api","sub":"cliente","name":"Cliente Demo","role":"cliente","iat":1797260966,"nbf":1797260966,"exp":1797261266,"jti":"75e0b193-be4a-447c-ab4c-4e718090edb1"}
+  [10:09:26] GET /auth/verify (token válido)                      -> [92m200[0m [92m✔ esperado[0m 
+  [10:09:26] POST /api/pagos (registrar pago)                     -> [92m201[0m [92m✔ esperado[0m 
+  [10:09:26] GET /api/pagos (2 pagos del cliente)                 -> [92m200[0m [92m✔ esperado[0m 
+  [10:09:26] POST /auth/login (admin)                             -> [92m200[0m [92m✔ esperado[0m 
+  [10:09:26] GET /api/admin/reportes (rol admin)                  -> [92m200[0m [92m✔ esperado[0m 
+
+[1m[96m==============================================================================
+[10:09:26] ESCENARIO 2 - Incidente de seguridad: fuerza bruta + tokens manipulados (401/403)
+==============================================================================[0m
+[93m  15 intentos seguidos de login con contraseña incorrecta (usuario admin)[0m
+  [10:09:26] POST /auth/login intento #01                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:26] POST /auth/login intento #02                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #03                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #04                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #05                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #06                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #07                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #08                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #09                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #10                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #11                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #12                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:27] POST /auth/login intento #13                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:28] POST /auth/login intento #14                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+  [10:09:28] POST /auth/login intento #15                         -> [93m401[0m [92m✔ esperado[0m Credenciales inválidas
+[93m  Tokens inválidos contra la API protegida[0m
+  [10:09:28] GET /api/pagos sin token                             -> [93m401[0m [92m✔ esperado[0m Falta el encabezado Authorization: Bearer <token>
+  [10:09:28] JWT alterado (role=admin, firma original)            -> [93m401[0m [92m✔ esperado[0m Firma del token inválida (token alterado)
+  [10:09:28] JWT con alg=none (sin firma)                         -> [93m401[0m [92m✔ esperado[0m Token inválido: Unable to find a signing key that matches: "None"
+  [10:09:30] JWT expirado (exp = 1 s, usado a los 2 s)            -> [93m401[0m [92m✔ esperado[0m Token expirado
+  [10:09:30] Rol cliente en endpoint de admin                     -> [93m403[0m [92m✔ esperado[0m El rol 'cliente' no tiene permiso; se requiere ['admin']
+
+[1m[96m==============================================================================
+[10:09:30] ESCENARIO 3 - Incidente operativo: 10 invocaciones a /api/error (HTTP 500)
+==============================================================================[0m
+  [10:09:30] GET /api/error #01                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+  [10:09:30] GET /api/error #02                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+  [10:09:31] GET /api/error #03                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+  [10:09:31] GET /api/error #04                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+  [10:09:31] GET /api/error #05                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+  [10:09:32] GET /api/error #06                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+  [10:09:32] GET /api/error #07                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+  [10:09:32] GET /api/error #08                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+  [10:09:32] GET /api/error #09                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+  [10:09:33] GET /api/error #10                                   -> [91m500[0m [92m✔ esperado[0m Fallo simulado del procesador de pagos
+
+[1m[96m==============================================================================
+[10:09:33] Seguimiento de alertas en Grafana (FIRING -> RESOLVED)
+==============================================================================[0m
+  Las reglas se evalúan cada 10 s; los contadores salen de la ventana de 1 min en ~60-80 s.
+  [10:09:33] [92mErrores HTTP 500: INACTIVE[0m | [91mPosible fuerza bruta (401/403): FIRING[0m | [92mLatencia p95 alta: INACTIVE[0m
+  [10:09:43] [91mErrores HTTP 500: FIRING[0m | [91mPosible fuerza bruta (401/403): FIRING[0m | [92mLatencia p95 alta: INACTIVE[0m
+  [10:10:33] [91mErrores HTTP 500: FIRING[0m | [92mPosible fuerza bruta (401/403): INACTIVE[0m | [92mLatencia p95 alta: INACTIVE[0m
+  [10:10:43] [92mErrores HTTP 500: INACTIVE[0m | [92mPosible fuerza bruta (401/403): INACTIVE[0m | [92mLatencia p95 alta: INACTIVE[0m
+
+  [92m[1m[10:10:43] Todas las alertas disparadas volvieron a estado normal -> Telegram recibe el mensaje RESOLVED.[0m
