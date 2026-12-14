@@ -1,0 +1,92 @@
+# Stack Fintech: Identidad (JWT RS256) + API de Transacciones + Prometheus + Grafana (alertas a Telegram)
+#
+# Segmentación de red (equivalente a los Security Groups de AWS):
+#   - red "backend":    identity-service, transactions-api, prometheus  (Grafana NO puede llegar a las APIs)
+#   - red "monitoring": prometheus, grafana
+#   - Puertos publicados al host: solo 5001, 5002 y 3000. Prometheus (9090) queda ligado a 127.0.0.1.
+name: fintech
+
+services:
+  identity-service:
+    build: ./identity-service
+    container_name: fintech-identity-service
+    restart: unless-stopped
+    environment:
+      JWT_ISSUER: ${JWT_ISSUER:-fintech-identity}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-fintech-transactions-api}
+      JWT_EXP_SECONDS: ${JWT_EXP_SECONDS:-300}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Define DEMO_ADMIN_PASSWORD en .env}
+      DEMO_CLIENT_PASSWORD: ${DEMO_CLIENT_PASSWORD:?Define DEMO_CLIENT_PASSWORD en .env}
+    volumes:
+      - jwt-keys:/keys
+    ports:
+      - "5001:5001"
+    networks: [backend]
+
+  transactions-api:
+    build: ./transactions-api
+    container_name: fintech-transactions-api
+    restart: unless-stopped
+    environment:
+      JWT_ISSUER: ${JWT_ISSUER:-fintech-identity}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-fintech-transactions-api}
+      JWKS_URL: http://identity-service:5001/.well-known/jwks.json
+    depends_on:
+      identity-service:
+        condition: service_healthy
+    ports:
+      - "5002:5002"
+    networks: [backend]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: fintech-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks: [backend, monitoring]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: fintech-grafana
+    restart: unless-stopped
+    depends_on: [prometheus]
+    # Copia el aprovisionamiento y escribe el Chat ID como texto (Grafana lo convertiría en número si se interpola).
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        rm -rf /tmp/provisioning && cp -r /etc/grafana/provisioning-src /tmp/provisioning &&
+        sed -i "s|__TELEGRAM_CHAT_ID__|$$TELEGRAM_CHAT_ID|" /tmp/provisioning/alerting/contact-points.yml &&
+        exec /run.sh
+    environment:
+      GF_PATHS_PROVISIONING: /tmp/provisioning
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Define GRAFANA_ADMIN_PASSWORD en .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/fintech.json
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Define TELEGRAM_BOT_TOKEN en .env}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?Define TELEGRAM_CHAT_ID en .env}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning-src:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    networks: [monitoring]
+
+networks:
+  backend:
+  monitoring:
+
+volumes:
+  jwt-keys:
+  prometheus-data:
+  grafana-data:
