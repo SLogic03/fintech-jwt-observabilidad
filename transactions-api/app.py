@@ -147,7 +147,10 @@ def error_simulado():
 @app.get("/api/lento")
 @require_jwt("admin", "cliente")
 def lento():
-    segundos = min(max(float(request.args.get("segundos", 3)), 0), 5)
+    try:
+        segundos = min(max(float(request.args.get("segundos", 3)), 0), 5)
+    except ValueError:
+        return jsonify({"error": "bad_request", "message": "segundos debe ser numérico (0 a 5)"}), 400
     time.sleep(segundos)
     return jsonify({"message": f"respuesta tras {segundos}s"})
 
