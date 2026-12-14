@@ -105,6 +105,16 @@ python scripts/simular_incidentes.py latencia    # extra: p95 > 2 s
 
 Al final, el script consulta la API de Grafana y muestra el paso de **FIRING a RESOLVED**, que ocurre unos 60 a 80 s después, cuando los contadores salen de la ventana de 1 minuto. En ese momento Telegram recibe el mensaje de recuperación.
 
+## Evidencias
+
+Simulación ejecutada el 14/12/2026. El registro completo está en [`docs/evidencias/simulacion.log`](docs/evidencias/simulacion.log).
+
+| Alertas FIRING en Telegram | Recuperación RESOLVED |
+|---|---|
+| ![FIRING](docs/capturas/telegram_firing.png) | ![RESOLVED](docs/capturas/telegram_resolved.png) |
+
+![Tablero de Grafana durante la simulación](docs/capturas/03_dashboard_incidente.png)
+
 ## Seguridad de red (equivalente a los Security Groups)
 
 | Puerto | Servicio | Origen permitido |
