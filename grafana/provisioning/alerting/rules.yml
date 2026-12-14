@@ -1,0 +1,105 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: fintech-incidentes
+    folder: Fintech
+    interval: 10s
+    rules:
+      # ---------------------------------------------------------------- Alerta 1: disponibilidad
+      - uid: alerta-errores-500
+        title: "Incidente Operativo - Errores HTTP 500"
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+          tipo: Operativo (Disponibilidad)
+        annotations:
+          summary: "La API registró {{ printf \"%.0f\" $values.A.Value }} errores HTTP 500 en el último minuto."
+          valor: "{{ printf \"%.0f\" $values.A.Value }} errores 500 / 1 min"
+          umbral: "> 5 errores 500 en 1 minuto"
+          runbook: "Revisar logs: docker compose logs transactions-api"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 60, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: sum by (service) (round(increase(http_requests_total{service="transactions-api", status="500"}[1m])))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [5]}
+
+      # ---------------------------------------------------------------- Alerta 2: seguridad
+      - uid: alerta-fuerza-bruta
+        title: "Incidente de Seguridad - Posible fuerza bruta (401/403)"
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+          tipo: Seguridad (Identidad)
+        annotations:
+          summary: "{{ printf \"%.0f\" $values.A.Value }} respuestas 401/403 en el último minuto: posible fuerza bruta o tokens manipulados."
+          valor: "{{ printf \"%.0f\" $values.A.Value }} respuestas 401/403 / 1 min"
+          umbral: "> 10 respuestas 401/403 en 1 minuto"
+          runbook: "Revisar IP de origen en logs y bloquear; rotar llaves si hay tokens alterados"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 60, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: sum by (service) (round(increase(http_requests_total{status=~"401|403"}[1m])))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [10]}
+
+      # ---------------------------------------------------------------- Alerta 3 (extra): latencia
+      - uid: alerta-latencia-p95
+        title: "Incidente Operativo - Latencia p95 alta"
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+          tipo: Operativo (Degradación)
+        annotations:
+          summary: "La latencia p95 de la API es {{ printf \"%.2f\" $values.A.Value }} s."
+          valor: "p95 = {{ printf \"%.2f\" $values.A.Value }} s"
+          umbral: "p95 > 2 s (ventana 1 min)"
+          runbook: "Revisar dependencias lentas y saturación del contenedor"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 60, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: histogram_quantile(0.95, sum by (service, le) (rate(http_request_duration_seconds_bucket{service="transactions-api", endpoint!="/metrics"}[1m])))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [2]}
