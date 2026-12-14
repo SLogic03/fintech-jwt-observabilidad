@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+  </defs>
+  <rect width="1200" height="820" fill="#fff"/>
+  <text x="600" y="30" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">Diagrama de secuencia: flujo JWT (RS256) y flujo de alertas hacia Telegram</text>
+  <!-- participantes -->
+  <g font-weight="700" text-anchor="middle">
+    <rect x="40" y="50" width="150" height="40" rx="8" fill="#f1f5f9" stroke="#64748b"/><text x="115" y="75">Cliente</text>
+    <rect x="250" y="50" width="170" height="40" rx="8" fill="#dbeafe" stroke="#1d4ed8"/><text x="335" y="75">Servicio Identidad</text>
+    <rect x="480" y="50" width="170" height="40" rx="8" fill="#dbeafe" stroke="#1d4ed8"/><text x="565" y="75">API Transacciones</text>
+    <rect x="710" y="50" width="140" height="40" rx="8" fill="#ffe4e6" stroke="#e11d48"/><text x="780" y="75">Prometheus</text>
+    <rect x="900" y="50" width="130" height="40" rx="8" fill="#dcfce7" stroke="#16a34a"/><text x="965" y="75">Grafana</text>
+    <rect x="1070" y="50" width="110" height="40" rx="8" fill="#e0f2fe" stroke="#0284c7"/><text x="1125" y="75">Telegram</text>
+  </g>
+  <g stroke="#94a3b8" stroke-dasharray="4 4">
+    <line x1="115" y1="90" x2="115" y2="800"/><line x1="335" y1="90" x2="335" y2="800"/><line x1="565" y1="90" x2="565" y2="800"/>
+    <line x1="780" y1="90" x2="780" y2="800"/><line x1="965" y1="90" x2="965" y2="800"/><line x1="1125" y1="90" x2="1125" y2="800"/>
+  </g>
+  <!-- Flujo JWT -->
+  <rect x="20" y="102" width="660" height="22" fill="#eff6ff"/><text x="28" y="118" font-weight="700" fill="#1d4ed8">A. Autenticación y consumo con JWT</text>
+  <line x1="115" y1="145" x2="333" y2="145" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="125" y="140">1. POST /auth/login {usuario, contraseña}</text>
+  <text x="345" y="170" fill="#475569">2. verifica hash · firma con llave privada RSA</text>
+  <line x1="335" y1="190" x2="117" y2="190" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="125" y="185">3. 200 {access_token: JWT RS256, exp}</text>
+  <line x1="115" y1="225" x2="563" y2="225" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="125" y="220">4. GET /api/pagos  Authorization: Bearer &lt;JWT&gt;</text>
+  <line x1="565" y1="255" x2="337" y2="255" stroke="#334155" stroke-width="1.6" stroke-dasharray="6 3" marker-end="url(#a)"/><text x="350" y="250">5. GET /.well-known/jwks.json (cache 5 min)</text>
+  <line x1="335" y1="280" x2="563" y2="280" stroke="#334155" stroke-width="1.6" stroke-dasharray="6 3" marker-end="url(#a)"/><text x="350" y="296">6. llave pública (kid, n, e)</text>
+  <text x="575" y="315" fill="#475569">7. valida firma RS256, exp, iss, aud, rol</text>
+  <line x1="565" y1="340" x2="117" y2="340" stroke="#16a34a" stroke-width="1.6" marker-end="url(#g)"/><text x="125" y="335" fill="#15803d">8a. 200 OK / 201 Created (token válido y rol permitido)</text>
+  <line x1="565" y1="368" x2="117" y2="368" stroke="#dc2626" stroke-width="1.6" marker-end="url(#r)"/><text x="125" y="385" fill="#b91c1c">8b. 401 (sin token, expirado, alterado, alg=none) · 403 (rol sin permiso)</text>
+  <!-- Flujo alertas -->
+  <rect x="20" y="410" width="1170" height="22" fill="#f0fdf4"/><text x="28" y="426" font-weight="700" fill="#15803d">B. Observabilidad y alertas automáticas</text>
+  <line x1="780" y1="455" x2="567" y2="455" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="590" y="450">9. scrape /metrics (5 s)</text>
+  <line x1="780" y1="480" x2="337" y2="480" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="350" y="475">9. scrape /metrics (5 s)</text>
+  <text x="790" y="505" fill="#475569">http_requests_total{status}</text>
+  <line x1="965" y1="530" x2="782" y2="530" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="795" y="525">10. PromQL cada 10 s</text>
+  <text x="975" y="555" fill="#475569">11. evalúa umbrales:</text>
+  <text x="975" y="572" fill="#475569">&gt;5 HTTP 500 / 1 min</text>
+  <text x="975" y="589" fill="#475569">&gt;10 HTTP 401/403 / 1 min</text>
+  <line x1="965" y1="620" x2="1123" y2="620" stroke="#dc2626" stroke-width="2" marker-end="url(#r)"/><text x="975" y="613" fill="#b91c1c" font-weight="700">12. FIRING</text>
+  <text x="975" y="640" fill="#475569" font-size="12">plantilla: incidente, severidad,</text>
+  <text x="975" y="655" fill="#475569" font-size="12">servicio, valor alcanzado</text>
+  <text x="975" y="690" fill="#475569">13. métrica vuelve bajo el umbral</text>
+  <line x1="965" y1="715" x2="1123" y2="715" stroke="#16a34a" stroke-width="2" marker-end="url(#g)"/><text x="975" y="708" fill="#15803d" font-weight="700">14. RESOLVED</text>
+  <text x="40" y="560" fill="#475569" font-size="12">Incidentes simulados (scripts/simular_incidentes.py):</text>
+  <text x="40" y="580" fill="#475569" font-size="12">• Seguridad: 15 logins inválidos + JWT alterado/expirado → 401/403</text>
+  <text x="40" y="600" fill="#475569" font-size="12">• Operativo: 10 × GET /api/error → HTTP 500</text>
+</svg>
