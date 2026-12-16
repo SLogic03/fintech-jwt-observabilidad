@@ -1,0 +1,62 @@
+
+==============================================================================
+[12:13:47] ESCENARIO 1 - Flujo normal: login -> JWT -> consumo válido de la API
+==============================================================================
+  [12:13:47] POST /auth/login (cliente)                           -> 200 ✔ esperado 
+     header : {"alg":"RS256","kid":"fintech-rs256-1","typ":"JWT"}
+     payload: {"iss":"fintech-identity","aud":"fintech-transactions-api","sub":"cliente","name":"Cliente Demo","role":"cliente","iat":1797441228,"nbf":1797441228,"exp":1797441528,"jti":"e1af9e75-a3ce-4e0b-893c-6cc56eaef47d"}
+  [12:13:48] GET /auth/verify (token válido)                      -> 200 ✔ esperado 
+  [12:13:48] POST /api/pagos (registrar pago)                     -> 201 ✔ esperado 
+  [12:13:48] GET /api/pagos (1 pagos del cliente)                 -> 200 ✔ esperado 
+  [12:13:48] POST /auth/login (admin)                             -> 200 ✔ esperado 
+  [12:13:49] GET /api/admin/reportes (rol admin)                  -> 200 ✔ esperado 
+
+==============================================================================
+[12:13:49] ESCENARIO 2 - Incidente de seguridad: fuerza bruta + tokens manipulados (401/403)
+==============================================================================
+  15 intentos seguidos de login con contraseña incorrecta (usuario admin)
+  [12:13:49] POST /auth/login intento #01                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:50] POST /auth/login intento #02                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:50] POST /auth/login intento #03                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:50] POST /auth/login intento #04                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:51] POST /auth/login intento #05                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:51] POST /auth/login intento #06                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:52] POST /auth/login intento #07                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:52] POST /auth/login intento #08                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:52] POST /auth/login intento #09                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:53] POST /auth/login intento #10                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:53] POST /auth/login intento #11                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:54] POST /auth/login intento #12                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:54] POST /auth/login intento #13                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:54] POST /auth/login intento #14                         -> 401 ✔ esperado Credenciales inválidas
+  [12:13:55] POST /auth/login intento #15                         -> 401 ✔ esperado Credenciales inválidas
+  Tokens inválidos contra la API protegida
+  [12:13:55] GET /api/pagos sin token                             -> 401 ✔ esperado Falta el encabezado Authorization: Bearer <token>
+  [12:13:55] JWT alterado (role=admin, firma original)            -> 401 ✔ esperado Firma del token inválida (token alterado)
+  [12:13:56] JWT con alg=none (sin firma)                         -> 401 ✔ esperado Token inválido: Unable to find a signing key that matches: "None"
+  [12:13:58] JWT expirado (exp = 1 s, usado a los 2 s)            -> 401 ✔ esperado Token expirado
+  [12:13:59] Rol cliente en endpoint de admin                     -> 403 ✔ esperado El rol 'cliente' no tiene permiso; se requiere ['admin']
+
+==============================================================================
+[12:13:59] ESCENARIO 3 - Incidente operativo: 10 invocaciones a /api/error (HTTP 500)
+==============================================================================
+  [12:13:59] GET /api/error #01                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+  [12:14:00] GET /api/error #02                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+  [12:14:00] GET /api/error #03                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+  [12:14:01] GET /api/error #04                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+  [12:14:01] GET /api/error #05                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+  [12:14:02] GET /api/error #06                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+  [12:14:02] GET /api/error #07                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+  [12:14:03] GET /api/error #08                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+  [12:14:04] GET /api/error #09                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+  [12:14:04] GET /api/error #10                                   -> 500 ✔ esperado Fallo simulado del procesador de pagos
+
+==============================================================================
+[12:14:04] Seguimiento de alertas en Grafana (FIRING -> RESOLVED)
+==============================================================================
+  Las reglas se evalúan cada 10 s; los contadores salen de la ventana de 1 min en ~60-80 s.
+  [12:14:05] Errores HTTP 500: INACTIVE | Posible fuerza bruta (401/403): FIRING | Latencia p95 alta: INACTIVE
+  [12:14:10] Errores HTTP 500: FIRING | Posible fuerza bruta (401/403): FIRING | Latencia p95 alta: INACTIVE
+  [12:15:03] Errores HTTP 500: INACTIVE | Posible fuerza bruta (401/403): INACTIVE | Latencia p95 alta: INACTIVE
+
+  [12:15:03] Todas las alertas disparadas volvieron a estado normal -> Telegram recibe el mensaje RESOLVED.
