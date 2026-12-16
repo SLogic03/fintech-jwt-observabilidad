@@ -107,7 +107,7 @@ Al final, el script consulta la API de Grafana y muestra el paso de **FIRING a R
 
 ## Evidencias
 
-Simulación ejecutada el 14/12/2026. El registro completo está en [`docs/evidencias/simulacion.log`](docs/evidencias/simulacion.log).
+Simulación ejecutada en local el 14/12/2026. El registro completo está en [`docs/evidencias/simulacion.log`](docs/evidencias/simulacion.log).
 
 | Alertas FIRING en Telegram | Recuperación RESOLVED |
 |---|---|
@@ -129,15 +129,22 @@ En Docker, la red `backend` aísla las APIs y la red `monitoring` aísla Grafana
 
 ### Despliegue en AWS EC2
 
-`deploy/aws/desplegar_ec2.sh` usa AWS CLI para:
+El sistema se desplegó en una instancia `t3.small` con Ubuntu 24.04 (región `us-east-2`). El script [`deploy/aws/aws.sh`](deploy/aws/aws.sh) se ejecuta desde **AWS CloudShell**, así que no hace falta instalar nada ni crear access keys:
 
-- crear el Security Group `fintech-sg` con las reglas de la tabla anterior;
-- lanzar una instancia EC2 Ubuntu 24.04 (t3.small) con `deploy/aws/user-data.sh`, que instala Docker y clona el repositorio.
+1. Abrir CloudShell en la consola de AWS.
+2. Subir `aws.sh` y el `.env` con **Actions → Upload file**.
+3. Ejecutar:
 
 ```bash
-cd deploy/aws && ./desplegar_ec2.sh <key-pair> us-east-1
-ssh -i <key>.pem ubuntu@<IP>  # editar /opt/fintech/.env y luego: docker compose up -d --build
+bash aws.sh          # Security Group + EC2 + Docker + contenedores, y comprueba que respondan
+bash aws.sh ip       # autoriza otra IP para entrar a Grafana
+bash aws.sh estado   # IP pública, reglas de red y contenedores
+bash aws.sh borrar   # elimina todo para no generar costos
 ```
+
+Para correr la simulación contra la EC2 se definen las variables `IDENTITY_URL`, `API_URL` y `GRAFANA_URL`; el script imprime los valores al terminar. Registro de la simulación en AWS: [`docs/evidencias/simulacion_aws.log`](docs/evidencias/simulacion_aws.log).
+
+![Tablero de Grafana en EC2](docs/capturas/09_aws_dashboard.png)
 
 ## Estructura
 
@@ -149,7 +156,7 @@ ssh -i <key>.pem ubuntu@<IP>  # editar /opt/fintech/.env y luego: docker compose
 │   ├── provisioning/        # datasource, dashboards, alerting (reglas, contact point, policy, plantilla)
 │   └── dashboards/fintech.json
 ├── scripts/simular_incidentes.py
-├── deploy/aws/              # desplegar_ec2.sh + user-data.sh
+├── deploy/aws/              # aws.sh (despliegue en EC2 desde CloudShell)
 ├── docs/                    # arquitectura.svg, capturas, informe
 ├── docker-compose.yml
 └── .env.example             # sin secretos; el .env real está en .gitignore
